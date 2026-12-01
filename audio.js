@@ -37,7 +37,7 @@ class PublicCyberAudio {
       this.audioElement = document.getElementById('bgm-audio') || new Audio(this.audioSrc);
       this.audioElement.loop = true;
       this.audioElement.volume = 0.75;
-      this.audioElement.preload = 'metadata';
+      this.audioElement.preload = 'none';
 
       const primeOffset = () => {
         if (this.skipIntro && (this.audioElement.currentTime < 1.0 || isNaN(this.audioElement.currentTime))) {
@@ -143,12 +143,10 @@ class PublicCyberAudio {
 
     if (this.audioElement) {
       this.audioElement.volume = 0.75;
-      if (this.skipIntro && (this.audioElement.currentTime < 1.0 || isNaN(this.audioElement.currentTime))) {
-        try { this.audioElement.currentTime = this.introOffset; } catch (e) { }
-      }
     }
 
-    this.play(true);
+    // Defer 4.5MB MP3 fetch & AudioContext creation until user gesture or intro dismissal
+    // so initial Vercel load & intro video never stutter on network contention
     this.armImmediateGestureUnlock();
   }
 

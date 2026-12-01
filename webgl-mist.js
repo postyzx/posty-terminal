@@ -1,6 +1,6 @@
 /* ==========================================================================
-   POSTYZX // WEBGL VOLUMETRIC CRIMSON & LAPIS MIST ENGINE
-   Hardware-accelerated fBM nebula + interactive shockwave ripples + audio pulse
+   POSTYZX // WEBGL VOLUMETRIC CRIMSON & LAPIS MIST ENGINE (ZERO-LAG EDITION)
+   Low-res GPU-upscaled 2-octave trig-free nebula • 24 FPS cap • Watchdog
    Exposes window.liquidBackground for full compatibility with app.js triggers
    ========================================================================== */
 
@@ -12,12 +12,19 @@
       this.canvas = document.getElementById(canvasId);
       if (!this.canvas) return;
 
-      this.gl = this.canvas.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'low-power' }) ||
-                this.canvas.getContext('experimental-webgl', { alpha: true });
+      const glOpts = {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        preserveDrawingBuffer: false,
+        powerPreference: 'default'
+      };
+      this.gl = this.canvas.getContext('webgl', glOpts) ||
+                this.canvas.getContext('experimental-webgl', glOpts);
 
       this.time = 0;
       this.mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
-      this.mode = 0;        // 0 = crimson velvet, 1 = daylight lapis, 2 = ripper overdrive
       this.daylight = 0;
       this.targetDaylight = 0;
       this.ripper = 0;
@@ -26,6 +33,11 @@
       this.burst = 0;
       this.burstOrigin = { x: 0.5, y: 0.45 };
       this.running = false;
+      this.modalPaused = false;
+      this.staticFallback = false;
+      this.slowFrames = 0;
+      this.frameInterval = prefersReducedMotion ? 120 : 42; // ~24 FPS cap
+      this.lastDraw = 0;
       this.rafId = null;
 
       if (!this.gl || !this.compileProgram()) {
@@ -33,8 +45,29 @@
         return;
       }
 
+      // Detect software renderers (SwiftShader / llvmpipe) and render static frame cleanly
+      try {
+        const dbg = this.gl.getExtension('WEBGL_debug_renderer_info');
+        if (dbg) {
+          const renderer = String(this.gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+          if (/swiftshader|llvmpipe|software|mesa offscreen|microsoft basic render/i.test(renderer)) {
+            this.staticFallback = true;
+          }
+        }
+      } catch (_) {}
+
       this.resize();
-      window.addEventListener('resize', () => this.resize(), { passive: true });
+      this.drawFrame();
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          this.resize();
+          if (!this.running) this.drawFrame();
+        }, 180);
+      }, { passive: true });
+
       window.addEventListener('pointermove', (e) => {
         this.mouse.tx = e.clientX / Math.max(1, window.innerWidth);
         this.mouse.ty = 1.0 - (e.clientY / Math.max(1, window.innerHeight));
@@ -42,7 +75,7 @@
 
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) this.pause();
-        else {
+        else if (!this.modalPaused && !this.staticFallback) {
           const intro = document.getElementById('vampire-intro-stage');
           if (!intro || intro.style.display === 'none' || intro.classList.contains('dismissed')) {
             this.resume();
@@ -51,7 +84,7 @@
       });
 
       const intro = document.getElementById('vampire-intro-stage');
-      if (!intro || intro.style.display === 'none' || intro.classList.contains('dismissed')) {
+      if (!this.staticFallback && (!intro || intro.style.display === 'none' || intro.classList.contains('dismissed'))) {
         this.resume();
       }
     }
@@ -66,6 +99,7 @@
           gl_Position = vec4(a_pos, 0.0, 1.0);
         }
       `;
+      // Ultra-fast trig-free hash + 2-octave domain-warped volumetric mist (~8x lighter ALU)
       const fsSrc = `
         precision mediump float;
         varying vec2 v_uv;
@@ -78,30 +112,27 @@
         uniform float u_burst;
         uniform vec2 u_burstPos;
 
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        float hash21(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
         }
 
         float noise(vec2 p) {
           vec2 i = floor(p);
           vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
+          vec2 u = f * f * (3.0 - 2.0 * f);
           return mix(
-            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-            f.y
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
           );
         }
 
-        float fbm(vec2 p) {
-          float v = 0.0;
-          float a = 0.5;
-          mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
-          for (int i = 0; i < 4; i++) {
-            v += a * noise(p);
-            p = r * p * 2.03 + vec2(1.9, 7.4);
-            a *= 0.5;
-          }
+        float fbm2(vec2 p) {
+          float v = 0.62 * noise(p);
+          p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.02 + vec2(1.9, 7.4);
+          v += 0.38 * noise(p);
           return v;
         }
 
@@ -111,15 +142,19 @@
           vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
 
           float t = u_time * (0.14 + u_ripper * 0.09);
-          vec2 q = vec2(fbm(p * 1.7 + vec2(t, t * 0.5)), fbm(p * 1.7 + vec2(-t * 0.45, t * 0.75)));
-          float mist = fbm(p * 2.2 + q * 1.45 + vec2(0.0, -t * 0.4));
+          float n1 = fbm2(p * 1.7 + vec2(t, t * 0.45));
+          float n2 = fbm2(p * 1.85 + vec2(-t * 0.4, t * 0.65));
+          float mist = fbm2(p * 2.1 + vec2(n1, n2) * 1.35 + vec2(0.0, -t * 0.35));
 
           vec2 m = vec2((u_mouse.x - 0.5) * aspect, u_mouse.y - 0.5);
-          float cursorGlow = exp(-length(p - m) * 2.9) * (0.22 + u_energy * 0.2);
+          float cursorGlow = exp(-length(p - m) * 2.9) * (0.20 + u_energy * 0.18);
 
-          vec2 bp = vec2((u_burstPos.x - 0.5) * aspect, u_burstPos.y - 0.5);
-          float bDist = length(p - bp);
-          float ring = exp(-pow((bDist - (1.0 - u_burst) * 1.25) * 9.0, 2.0)) * u_burst;
+          float ring = 0.0;
+          if (u_burst > 0.01) {
+            vec2 bp = vec2((u_burstPos.x - 0.5) * aspect, u_burstPos.y - 0.5);
+            float bDist = length(p - bp);
+            ring = exp(-pow((bDist - (1.0 - u_burst) * 1.25) * 9.0, 2.0)) * u_burst;
+          }
 
           vec3 base = vec3(0.014, 0.004, 0.012);
           vec3 crimson = vec3(0.76, 0.02, 0.20);
@@ -134,12 +169,11 @@
 
           float ribbon = smoothstep(0.30, 0.84, mist);
           vec3 col = base;
-          col += primary * ribbon * (0.27 + u_energy * 0.24 + u_ripper * 0.12);
-          col += secondary * smoothstep(0.42, 0.90, q.x) * 0.22;
+          col += primary * ribbon * (0.28 + u_energy * 0.22 + u_ripper * 0.12);
+          col += secondary * smoothstep(0.42, 0.90, n1) * 0.22;
           col += primary * cursorGlow;
           col += mix(primary, vec3(1.0, 0.75, 0.85), 0.35) * ring * 0.55;
 
-          // Subtle upper-center corona behind POSTYZX header
           float topGlow = exp(-length(p - vec2(0.0, 0.36)) * 2.2) * (0.16 + u_energy * 0.12);
           col += primary * topGlow;
 
@@ -190,10 +224,28 @@
 
     resize() {
       if (!this.canvas || !this.gl) return;
-      const scale = 0.5;
-      this.canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
-      this.canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
-      this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      // Soft atmospheric mist upscales identically via GPU bilinear filtering at 25% capped at 480x270
+      const w = Math.min(480, Math.max(160, Math.floor(window.innerWidth * 0.25)));
+      const h = Math.min(270, Math.max(120, Math.floor(window.innerHeight * 0.25)));
+      if (this.canvas.width !== w || this.canvas.height !== h) {
+        this.canvas.width = w;
+        this.canvas.height = h;
+        this.gl.viewport(0, 0, w, h);
+      }
+    }
+
+    drawFrame() {
+      const gl = this.gl;
+      if (!gl) return;
+      gl.uniform2f(this.uRes, this.canvas.width, this.canvas.height);
+      gl.uniform1f(this.uTime, this.time);
+      gl.uniform2f(this.uMouse, this.mouse.x, this.mouse.y);
+      gl.uniform1f(this.uDaylight, this.daylight);
+      gl.uniform1f(this.uRipper, this.ripper);
+      gl.uniform1f(this.uEnergy, this.audioEnergy);
+      gl.uniform1f(this.uBurst, this.burst);
+      gl.uniform2f(this.uBurstPos, this.burstOrigin.x, this.burstOrigin.y);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
     setAura(aura) {
@@ -207,7 +259,13 @@
         this.targetDaylight = 0.0;
         this.targetRipper = 0.0;
       }
-      this.triggerBurst(window.innerWidth * 0.5, window.innerHeight * 0.3);
+      if (this.staticFallback) {
+        this.daylight = this.targetDaylight;
+        this.ripper = this.targetRipper;
+        this.drawFrame();
+      } else {
+        this.triggerBurst(window.innerWidth * 0.5, window.innerHeight * 0.3);
+      }
     }
 
     setAudioEnergy(val) {
@@ -220,6 +278,18 @@
       this.burstOrigin.y = Math.max(0, Math.min(1, 1.0 - py / Math.max(1, window.innerHeight)));
     }
 
+    setModalPaused(paused) {
+      this.modalPaused = Boolean(paused);
+      if (this.modalPaused) {
+        this.pause();
+      } else if (!this.staticFallback && !document.hidden) {
+        const intro = document.getElementById('vampire-intro-stage');
+        if (!intro || intro.style.display === 'none' || intro.classList.contains('dismissed')) {
+          this.resume();
+        }
+      }
+    }
+
     // Legacy window.liquidBackground compatibility hooks
     addRipple(x, y) { this.triggerBurst(x, y); }
     triggerSupernova(x, y) { this.triggerBurst(x, y); }
@@ -227,33 +297,41 @@
     triggerMercuryOverdrive(x, y) { this.triggerBurst(x, y); }
 
     resume() {
-      if (!this.gl || this.running) return;
+      if (!this.gl || this.running || this.staticFallback || this.modalPaused) return;
       this.running = true;
-      let last = performance.now();
+      this.lastDraw = performance.now();
 
       const frame = (now) => {
         if (!this.running) return;
         this.rafId = requestAnimationFrame(frame);
-        const dt = Math.min(0.05, (now - last) * 0.001);
-        last = now;
+
+        const elapsed = now - this.lastDraw;
+        if (elapsed < this.frameInterval) return;
+        this.lastDraw = now;
+
+        const t0 = performance.now();
+        const dt = Math.min(0.08, elapsed * 0.001);
 
         this.time += prefersReducedMotion ? dt * 0.15 : dt;
-        this.mouse.x += (this.mouse.tx - this.mouse.x) * 0.07;
-        this.mouse.y += (this.mouse.ty - this.mouse.y) * 0.07;
-        this.daylight += (this.targetDaylight - this.daylight) * 0.07;
-        this.ripper += (this.targetRipper - this.ripper) * 0.07;
-        this.burst = this.burst > 0.008 ? this.burst * 0.935 : 0;
+        this.mouse.x += (this.mouse.tx - this.mouse.x) * 0.1;
+        this.mouse.y += (this.mouse.ty - this.mouse.y) * 0.1;
+        this.daylight += (this.targetDaylight - this.daylight) * 0.12;
+        this.ripper += (this.targetRipper - this.ripper) * 0.12;
+        this.burst = this.burst > 0.01 ? this.burst * 0.89 : 0;
 
-        const gl = this.gl;
-        gl.uniform2f(this.uRes, this.canvas.width, this.canvas.height);
-        gl.uniform1f(this.uTime, this.time);
-        gl.uniform2f(this.uMouse, this.mouse.x, this.mouse.y);
-        gl.uniform1f(this.uDaylight, this.daylight);
-        gl.uniform1f(this.uRipper, this.ripper);
-        gl.uniform1f(this.uEnergy, this.audioEnergy);
-        gl.uniform1f(this.uBurst, this.burst);
-        gl.uniform2f(this.uBurstPos, this.burstOrigin.x, this.burstOrigin.y);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        this.drawFrame();
+
+        // Watchdog: protect low-end / software GPU browsers from ever stalling
+        const drawMs = performance.now() - t0;
+        if (drawMs > 28) {
+          this.slowFrames++;
+          if (this.slowFrames >= 5) {
+            this.staticFallback = true;
+            this.pause();
+          }
+        } else if (this.slowFrames > 0) {
+          this.slowFrames--;
+        }
       };
 
       this.rafId = requestAnimationFrame(frame);

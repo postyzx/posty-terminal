@@ -3592,15 +3592,13 @@ body.humanity-off-mode .mercury-sheen-overlay {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: rgba(14, 2, 7, 0.85);
+  background: rgba(14, 2, 7, 0.92);
   border: 1px solid rgba(255, 0, 60, 0.35);
   border-radius: 999px;
   font-family: var(--font-mono), monospace;
   font-size: 0.68rem;
   letter-spacing: 1.5px;
   color: #fecdd3;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
 }
 
@@ -3618,7 +3616,7 @@ body.humanity-off-mode .mercury-sheen-overlay {
   align-items: center;
   gap: 8px;
   padding: 7px 16px;
-  background: rgba(255, 0, 60, 0.22);
+  background: rgba(34, 4, 14, 0.9);
   border: 1px solid rgba(255, 0, 60, 0.65);
   border-radius: 999px;
   color: #ffffff;
@@ -3627,10 +3625,8 @@ body.humanity-off-mode .mercury-sheen-overlay {
   font-weight: 700;
   letter-spacing: 1.5px;
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 0 16px rgba(255, 0, 60, 0.35);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s ease, border-color 0.22s ease;
 }
 
 .intro-skip-btn:hover {
@@ -3673,12 +3669,9 @@ body.humanity-off-mode .mercury-sheen-overlay {
   letter-spacing: 1px;
   cursor: pointer;
   white-space: nowrap;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
               background 0.25s ease,
               border-color 0.25s ease,
-              box-shadow 0.25s ease,
               opacity 0.3s ease;
   outline: none;
   pointer-events: auto;
@@ -3777,7 +3770,6 @@ body.humanity-off-mode .mercury-sheen-overlay {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 999px;
   overflow: hidden;
-  backdrop-filter: blur(6px);
 }
 
 .intro-progress-fill {
@@ -3890,16 +3882,20 @@ body.humanity-off-mode .mercury-sheen-overlay {
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: rgba(3, 0, 2, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(3, 0, 2, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cyber-modal-backdrop[hidden] {
+  display: none !important;
 }
 
 .cyber-modal-backdrop:not([hidden]) {
@@ -4321,16 +4317,20 @@ body.humanity-off-mode .mercury-sheen-overlay {
   position: fixed;
   inset: 0;
   z-index: 999999;
-  background: rgba(2, 0, 2, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(2, 0, 2, 0.88);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: max(60px, 10vh) 16px 24px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cyber-cmd-backdrop[hidden] {
+  display: none !important;
 }
 
 .cyber-cmd-backdrop:not([hidden]) {
@@ -4878,25 +4878,10 @@ body.humanity-off-mode .mercury-sheen-overlay {
    HIGH-PERFORMANCE HARDWARE ACCELERATION & ZERO-LAG OPTIMIZATIONS
    ========================================================================== */
 #matrix-canvas,
-#liquid-canvas {
-  will-change: transform;
+#liquid-canvas,
+#webgl-mist-canvas {
   transform: translateZ(0);
   pointer-events: none;
-}
-
-/* Hardware Acceleration & Paint Isolation */
-.app-shell {
-  transform: translateZ(0);
-}
-
-.hacker-dossier-section {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 520px;
-}
-
-.bento-directory {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 420px;
 }
 
 @media (max-width: 768px), (prefers-reduced-motion: reduce) {
@@ -4905,7 +4890,9 @@ body.humanity-off-mode .mercury-sheen-overlay {
   .meta-capsule,
   .tvd-upper-quote-card,
   .mercury-audio-capsule,
-  .cyber-modal-card {
+  .cyber-modal-card,
+  .cyber-modal-backdrop,
+  .cyber-cmd-backdrop {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }

@@ -6,8 +6,8 @@
 
 :root {
   --font-editorial: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
-  --pro-glass: rgba(12, 4, 8, 0.78);
-  --pro-glass-strong: rgba(16, 4, 10, 0.9);
+  --pro-glass: rgba(12, 4, 8, 0.89);
+  --pro-glass-strong: rgba(14, 4, 9, 0.94);
   --pro-hairline: rgba(255, 255, 255, 0.085);
   --pro-accent: #ff0a44;
   --pro-accent-soft: rgba(255, 10, 68, 0.16);
@@ -52,12 +52,7 @@
 }
 
 .film-grain-overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 3;
-  opacity: 0.036;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  display: none;
 }
 
 .vignette-heavy {
@@ -156,10 +151,10 @@
 .hud-chip,
 .audio-chip-btn {
   background: var(--pro-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--pro-hairline);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.09);
   padding: 5px 11px;
   font-size: 0.67rem;
   letter-spacing: 1.1px;
@@ -206,15 +201,14 @@
   position: absolute;
   top: 40px;
   left: 50%;
-  width: 96px;
-  height: 96px;
-  margin: -48px 0 0 -48px;
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--pro-accent-glow) 0%, transparent 72%);
-  filter: blur(14px);
-  opacity: 0.42;
+  background: radial-gradient(circle, var(--pro-accent-glow) 0%, var(--pro-accent-soft) 38%, transparent 72%);
+  opacity: 0.44;
   pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.14s ease;
+  will-change: transform, opacity;
 }
 
 .crest-svg-wrap {
@@ -224,7 +218,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  transition: transform 0.16s ease-out;
 }
 
 .portrait-medallion.pro-crest-emblem:hover .crest-svg-wrap {
@@ -234,7 +229,7 @@
 .crest-svg {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 14px var(--pro-accent-soft));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.8));
 }
 
 .crest-orbit-ticks {
@@ -316,8 +311,8 @@
 
 .meta-capsule {
   background: var(--pro-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--pro-hairline);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -331,12 +326,12 @@
 /* Editorial Museum-Grade Stefan Quote Card */
 .tvd-upper-quote-card {
   position: relative;
-  background: linear-gradient(145deg, rgba(24, 5, 13, 0.82) 0%, rgba(8, 2, 6, 0.92) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(145deg, rgba(22, 5, 13, 0.92) 0%, rgba(8, 2, 6, 0.96) 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--pro-hairline);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .tvd-quote-body {
@@ -387,12 +382,12 @@
    6. MYSTIC FALLS STAGE — CINEMATIC LIGHTING & SLEEK ACTION BAR
    ========================================================================== */
 .mystic-falls-stage {
-  background: linear-gradient(180deg, rgba(24, 4, 12, 0.88) 0%, rgba(8, 2, 5, 0.94) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(180deg, rgba(22, 4, 12, 0.93) 0%, rgba(8, 2, 5, 0.97) 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--pro-hairline);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 28px var(--pro-accent-soft);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72), 0 0 24px var(--pro-accent-soft);
 }
 
 .scene-viewport {
@@ -443,12 +438,12 @@
    7. BENTO DIRECTORY — RAZOR-SHARP GLASS LUXURY
    ========================================================================== */
 .bento-card {
-  background: var(--pro-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(155deg, rgba(18, 5, 11, 0.91) 0%, rgba(9, 2, 6, 0.95) 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--pro-hairline);
   border-top: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .bento-card:hover {
@@ -482,11 +477,11 @@
    ========================================================================== */
 .hacker-deck {
   background: var(--pro-glass-strong);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--pro-hairline);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.78), 0 0 28px var(--pro-accent-soft);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.78), 0 0 24px var(--pro-accent-soft);
 }
 
 .deck-card {
@@ -592,11 +587,11 @@
   position: relative;
   overflow: hidden;
   background: var(--pro-glass-strong);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--pro-hairline);
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 22px var(--pro-accent-soft);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75), 0 0 20px var(--pro-accent-soft);
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -675,20 +670,11 @@
 }
 
 /* ==========================================================================
-   11. AUDIO-REACTIVE BASS PULSE ON ARCHITECTURAL CREST EMBLEM
+   11. AUDIO-REACTIVE BASS PULSE (DIRECT GPU TRANSFORM / OPACITY — ZERO RECALC)
    ========================================================================== */
-.portrait-medallion.pro-crest-emblem {
-  --bass-scale: 1;
-  --bass-glow: 0;
-}
-
-.portrait-medallion.pro-crest-emblem .crest-halo {
-  transform: scale(calc(var(--bass-scale) * 1.05));
-  opacity: calc(0.32 + var(--bass-glow) * 0.62);
-}
-
+.portrait-medallion.pro-crest-emblem .crest-halo,
 .portrait-medallion.pro-crest-emblem .crest-svg-wrap {
-  transform: scale(calc(1 + (var(--bass-scale) - 1) * 0.45));
+  backface-visibility: hidden;
 }
 
 /* ==========================================================================
@@ -1680,4 +1666,66 @@
   border-color: var(--pro-accent);
   background: var(--pro-accent-soft);
   color: #ffffff;
+}
+
+/* ==========================================================================
+   19. ZERO-LAG GPU COMPOSITOR & PAINT ISOLATION OVERRIDES
+   ========================================================================== */
+/* Eliminate hidden modal backdrop-filter & infinite background ring loops */
+.cyber-modal-backdrop[hidden],
+.cyber-cmd-backdrop[hidden] {
+  display: none !important;
+}
+
+.cyber-modal-backdrop[hidden] * {
+  animation: none !important;
+}
+
+/* Strip per-frame SVG/CSS filter blur & drop-shadow from continuously animated elements */
+.graveyard-fog,
+.little-vampire-aura,
+.scene-bat,
+.vampire-blood-drips-overlay,
+.vampire-blood-drips-overlay svg,
+.vampire-vector-char,
+.little-vampire-sprite-box,
+.vamp-normal-eyes {
+  filter: none !important;
+}
+
+.little-vampire-aura {
+  background: radial-gradient(circle, rgba(255, 0, 60, 0.36) 0%, rgba(255, 0, 60, 0.1) 48%, transparent 72%) !important;
+}
+
+.creator-title {
+  filter: drop-shadow(0 0 12px var(--pro-accent-soft));
+}
+
+/* Strict layout/paint containment on cards so hover/scroll repaints stay local */
+.tvd-upper-quote-card,
+.mystic-falls-stage,
+.bento-card,
+.hacker-deck,
+.mercury-audio-capsule {
+  contain: layout style paint;
+}
+
+/* Keep intro stage transitions GPU-composited only (no filter animation) */
+.vampire-intro-stage {
+  will-change: opacity, transform;
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Pause decorative CSS animations automatically while a modal is open */
+body.modal-open .crest-orbit-ticks,
+body.modal-open .graveyard-fog,
+body.modal-open .scene-bat,
+body.modal-open .scene-moon,
+body.modal-open .blood-drop-bead,
+body.modal-open .quote-glass-sheen,
+body.modal-open .vampire-vector-char,
+body.modal-open .vamp-coat-tails,
+body.modal-open .little-vampire-aura,
+body.modal-open .little-vampire-shadow {
+  animation-play-state: paused !important;
 }

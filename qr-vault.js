@@ -383,6 +383,7 @@
       if (modal) {
         modal.removeAttribute('hidden');
         document.body.style.overflow = 'hidden';
+        if (window.setBackgroundPaused) window.setBackgroundPaused(true);
       }
       if (window.showToast) window.showToast('⚡ 1864 SALVATORE VAULT UNLOCKED');
     }, 260);

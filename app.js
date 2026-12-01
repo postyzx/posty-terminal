@@ -26,6 +26,21 @@ window.showToast = function (message, duration = 2600) {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  /* ---------------- 0. Global Background Pause Controller (Zero-Lag Modals) ---------------- */
+  function syncBackgroundActivity() {
+    const anyModalOpen = Boolean(document.querySelector('.cyber-modal-backdrop:not([hidden]), .cyber-cmd-backdrop:not([hidden])'));
+    document.body.classList.toggle('modal-open', anyModalOpen);
+    if (window.nocturneMist && window.nocturneMist.setModalPaused) {
+      window.nocturneMist.setModalPaused(anyModalOpen);
+    }
+    if (window.matrixEngine && window.matrixEngine.setModalPaused) {
+      window.matrixEngine.setModalPaused(anyModalOpen);
+    }
+  }
+  window.setBackgroundPaused = function () {
+    syncBackgroundActivity();
+  };
+
   /* ---------------- 1. Precision Digital Clock ---------------- */
   const clockElements = document.querySelectorAll('#hud-clock, #live-clock, #clockDisplay');
   function updateClock() {
@@ -855,6 +870,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.nocturneMist && window.nocturneMist.pause) {
       window.nocturneMist.pause();
     }
+    if (window.matrixEngine && window.matrixEngine.pause) {
+      window.matrixEngine.pause();
+    }
   };
 
   if (btnReplayIntro) {
@@ -879,12 +897,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModal() {
       modal.removeAttribute('hidden');
       document.body.style.overflow = 'hidden';
+      syncBackgroundActivity();
       if (signalInput) signalInput.focus();
     }
 
     function closeModal() {
       modal.setAttribute('hidden', '');
       document.body.style.overflow = '';
+      syncBackgroundActivity();
       if (signalFeedback) signalFeedback.textContent = '';
       if (signalInput) signalInput.value = '';
     }
@@ -1159,11 +1179,13 @@ document.addEventListener('DOMContentLoaded', () => {
       renderCommands('');
       setTimeout(() => input.focus(), 30);
       document.body.style.overflow = 'hidden';
+      syncBackgroundActivity();
     }
 
     function closePalette() {
       modal.setAttribute('hidden', '');
       document.body.style.overflow = '';
+      syncBackgroundActivity();
     }
 
     window.openCommandPalette = openPalette;
@@ -1224,9 +1246,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initCyberCmdPalette();
 
 
-  /* ---------------- 16. FEATURE 10: MICRO-PARALLAX SCENE DEPTH (DELICATE MOUSE TILT) ---------------- */
+  /* ---------------- 16. FEATURE 10: MICRO-PARALLAX SCENE DEPTH (ZERO-THRASH rAF) ---------------- */
   function initMicroParallaxTilt() {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const cards = document.querySelectorAll('.hacker-deck, .mystic-falls-stage, .bento-card, .tvd-upper-quote-card');
 
@@ -1237,30 +1260,41 @@ document.addEventListener('DOMContentLoaded', () => {
       let targetRotY = 0;
       let currentRotX = 0;
       let currentRotY = 0;
+      let pendingMx = 0;
+      let pendingMy = 0;
+      let hasPointer = false;
       let isTilting = false;
-      let animId = null;
 
       const updateRect = () => {
         rect = card.getBoundingClientRect();
       };
 
       const animateTilt = () => {
+        if (hasPointer) {
+          card.style.setProperty('--mx', `${pendingMx}px`);
+          card.style.setProperty('--my', `${pendingMy}px`);
+          hasPointer = false;
+        }
+
         const diffX = targetRotX - currentRotX;
         const diffY = targetRotY - currentRotY;
 
-        if (Math.abs(diffX) < 0.02 && Math.abs(diffY) < 0.02) {
+        if (Math.abs(diffX) < 0.03 && Math.abs(diffY) < 0.03) {
           currentRotX = targetRotX;
           currentRotY = targetRotY;
-          card.style.transform = `perspective(900px) rotateX(${currentRotX.toFixed(2)}deg) rotateY(${currentRotY.toFixed(2)}deg) translateZ(2px)`;
+          if (targetRotX === 0 && targetRotY === 0) {
+            card.style.transform = '';
+          } else {
+            card.style.transform = `perspective(900px) rotateX(${currentRotX.toFixed(2)}deg) rotateY(${currentRotY.toFixed(2)}deg)`;
+          }
           isTilting = false;
           return;
         }
 
-        currentRotX += diffX * 0.15;
-        currentRotY += diffY * 0.15;
-
-        card.style.transform = `perspective(900px) rotateX(${currentRotX.toFixed(2)}deg) rotateY(${currentRotY.toFixed(2)}deg) translateZ(2px)`;
-        animId = requestAnimationFrame(animateTilt);
+        currentRotX += diffX * 0.16;
+        currentRotY += diffY * 0.16;
+        card.style.transform = `perspective(900px) rotateX(${currentRotX.toFixed(2)}deg) rotateY(${currentRotY.toFixed(2)}deg)`;
+        requestAnimationFrame(animateTilt);
       };
 
       card.addEventListener('mouseenter', () => {
@@ -1268,33 +1302,32 @@ document.addEventListener('DOMContentLoaded', () => {
       }, { passive: true });
 
       card.addEventListener('mousemove', (e) => {
-        if (!rect) updateRect();
+        if (!rect || rect.width === 0) updateRect();
         const mouseX = e.clientX - rect.left;
         const mouseY = e.clientY - rect.top;
 
-        // Cursor-tracked spotlight sheen
-        card.style.setProperty('--mx', `${mouseX.toFixed(1)}px`);
-        card.style.setProperty('--my', `${mouseY.toFixed(1)}px`);
+        pendingMx = Math.round(mouseX);
+        pendingMy = Math.round(mouseY);
+        hasPointer = true;
 
-        const normX = (mouseX / rect.width) * 2 - 1;
-        const normY = (mouseY / rect.height) * 2 - 1;
-
-        // Subtle 2.8 degrees max tilt for razor-sharp luxury stability
-        targetRotY = normX * 2.8;
-        targetRotX = -normY * 2.8;
+        const normX = (mouseX / Math.max(1, rect.width)) * 2 - 1;
+        const normY = (mouseY / Math.max(1, rect.height)) * 2 - 1;
+        targetRotY = normX * 2.4;
+        targetRotX = -normY * 2.4;
 
         if (!isTilting) {
           isTilting = true;
-          animId = requestAnimationFrame(animateTilt);
+          requestAnimationFrame(animateTilt);
         }
       }, { passive: true });
 
       card.addEventListener('mouseleave', () => {
+        rect = null;
         targetRotX = 0;
         targetRotY = 0;
         if (!isTilting) {
           isTilting = true;
-          animId = requestAnimationFrame(animateTilt);
+          requestAnimationFrame(animateTilt);
         }
       }, { passive: true });
     });
@@ -1462,14 +1495,14 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
 
         case 'github':
-          window.open('https://github.com/harmfuldz-netizen', '_blank', 'noopener,noreferrer');
-          outputHtml += `<div class="feed-line line-highlight">&gt; Launching github.com/harmfuldz-netizen...</div>`;
+          window.open('https://github.com/postyzx', '_blank', 'noopener,noreferrer');
+          outputHtml += `<div class="feed-line line-highlight">&gt; Launching github.com/postyzx...</div>`;
           break;
 
         case 'projects':
         case 'repos':
           if (window.switchCyberdeckTab) window.switchCyberdeckTab('projects');
-          outputHtml += `<div class="feed-line line-emerald">&gt; Switched Cyberdeck to LIVE GITHUB PROJECTS (@harmfuldz-netizen).</div>`;
+          outputHtml += `<div class="feed-line line-emerald">&gt; Switched Cyberdeck to LIVE PROJECTS (@postyzx).</div>`;
           break;
 
         case 'ring':
@@ -1565,6 +1598,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModal() {
       modal.removeAttribute('hidden');
       document.body.style.overflow = 'hidden';
+      syncBackgroundActivity();
       if (window.cyberAudio && window.cyberAudio.playHeartbeatSound) {
         window.cyberAudio.playHeartbeatSound();
       }
@@ -1573,6 +1607,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeModal() {
       modal.setAttribute('hidden', '');
       document.body.style.overflow = '';
+      syncBackgroundActivity();
     }
 
     window.openCompulsionModal = openModal;
@@ -1611,6 +1646,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModal() {
       modal.removeAttribute('hidden');
       document.body.style.overflow = 'hidden';
+      syncBackgroundActivity();
       if (window.cyberAudio && window.cyberAudio.playClickSound) {
         window.cyberAudio.playClickSound();
       }
@@ -1619,6 +1655,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeModal() {
       modal.setAttribute('hidden', '');
       document.body.style.overflow = '';
+      syncBackgroundActivity();
     }
 
     window.openJournalModal = openModal;
@@ -1721,13 +1758,19 @@ document.addEventListener('DOMContentLoaded', () => {
     crimsonGrad.addColorStop(1, '#ffffff');
 
     const medallionEl = document.getElementById('portrait-medallion');
+    const crestHaloEl = medallionEl ? medallionEl.querySelector('.crest-halo') : null;
+    const crestWrapEl = medallionEl ? medallionEl.querySelector('.crest-svg-wrap') : null;
     let smoothBass = 0;
+    let lastBarDraw = 0;
 
     function resetMedallionPulse() {
       smoothBass = 0;
-      if (medallionEl) {
-        medallionEl.style.setProperty('--bass-scale', '1');
-        medallionEl.style.setProperty('--bass-glow', '0');
+      if (crestHaloEl) {
+        crestHaloEl.style.transform = '';
+        crestHaloEl.style.opacity = '';
+      }
+      if (crestWrapEl) {
+        crestWrapEl.style.transform = '';
       }
     }
 
@@ -1751,6 +1794,12 @@ document.addEventListener('DOMContentLoaded', () => {
         animId = null;
         return;
       }
+
+      animId = requestAnimationFrame(renderBars);
+
+      // Cap spectrum + bass pulse to ~30 FPS and skip when tab is hidden
+      if (document.hidden || (now - lastBarDraw) < 33) return;
+      lastBarDraw = now;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const isDaylight = document.documentElement.getAttribute('data-aura') === 'daylight';
@@ -1780,7 +1829,7 @@ document.addEventListener('DOMContentLoaded', () => {
           target = 3 + wave * (canvas.height - 5);
         }
 
-        heights[i] += (target - heights[i]) * 0.32;
+        heights[i] += (target - heights[i]) * 0.38;
 
         const x = i * (barWidth + gap) + 8;
         const h = Math.max(2, heights[i]);
@@ -1795,24 +1844,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      // Audio-Reactive Bass Pulse on Portrait Medallion
+      // Direct GPU-composited transform/opacity bass pulse (zero CSS variable subtree recalc)
       const bassNorm = Math.min(1, (bassRaw / 4) * 1.35);
-      smoothBass += (bassNorm - smoothBass) * (bassNorm > smoothBass ? 0.45 : 0.16);
-      if (medallionEl) {
-        medallionEl.style.setProperty('--bass-scale', (1 + smoothBass * 0.13).toFixed(3));
-        medallionEl.style.setProperty('--bass-glow', smoothBass.toFixed(3));
+      smoothBass += (bassNorm - smoothBass) * (bassNorm > smoothBass ? 0.48 : 0.2);
+      if (crestHaloEl) {
+        crestHaloEl.style.transform = `scale(${(1 + smoothBass * 0.18).toFixed(3)})`;
+        crestHaloEl.style.opacity = (0.34 + smoothBass * 0.58).toFixed(3);
+      }
+      if (crestWrapEl) {
+        crestWrapEl.style.transform = `scale(${(1 + smoothBass * 0.055).toFixed(3)})`;
       }
 
       if (window.nocturneMist && window.nocturneMist.setAudioEnergy) {
         window.nocturneMist.setAudioEnergy(Math.min(1, (energySum / barCount) * 1.45));
       }
-
-      animId = requestAnimationFrame(renderBars);
     }
 
     window.startVisualizer = function () {
       if (!isLoopRunning) {
         isLoopRunning = true;
+        lastBarDraw = 0;
         renderBars();
       }
     };
@@ -1830,13 +1881,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   initAudioSpectrumVisualizer();
 
-  /* ---------------- 22. SUBTLE FINE-POINTER RETICLE ---------------- */
+  /* ---------------- 22. SUBTLE FINE-POINTER RETICLE (ZERO-IDLE rAF) ---------------- */
   (function initCursorReticle() {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     const reticle = document.getElementById('cursor-reticle');
     if (!reticle) return;
 
-    let rx = -100, ry = -100, tx = -100, ty = -100, visible = false;
+    let rx = -100, ry = -100, tx = -100, ty = -100, visible = false, rafId = null;
+    let lastTarget = null;
+
+    const tick = () => {
+      const dx = tx - rx;
+      const dy = ty - ry;
+      if (Math.abs(dx) < 0.3 && Math.abs(dy) < 0.3) {
+        rx = tx;
+        ry = ty;
+        reticle.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+        rafId = null;
+        return;
+      }
+      rx += dx * 0.28;
+      ry += dy * 0.28;
+      reticle.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+      rafId = requestAnimationFrame(tick);
+    };
+
     window.addEventListener('pointermove', (e) => {
       tx = e.clientX;
       ty = e.clientY;
@@ -1844,24 +1913,28 @@ document.addEventListener('DOMContentLoaded', () => {
         visible = true;
         rx = tx;
         ry = ty;
+        reticle.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
         reticle.classList.add('visible');
       }
-      const isInteractive = e.target.closest('a, button, [role="button"], input, .cmd-item, .capsule-progress-rail');
-      reticle.classList.toggle('hovering', Boolean(isInteractive));
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        const isInteractive = e.target.closest('a, button, [role="button"], input, .cmd-item, .capsule-progress-rail');
+        reticle.classList.toggle('hovering', Boolean(isInteractive));
+      }
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
     }, { passive: true });
 
     document.addEventListener('pointerleave', () => {
       visible = false;
+      lastTarget = null;
       reticle.classList.remove('visible');
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
     });
-
-    const tick = () => {
-      rx += (tx - rx) * 0.24;
-      ry += (ty - ry) * 0.24;
-      reticle.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
   })();
 
   /* ---------------- 23. LIVE SYNCED LYRICS WHISPER BAR (ENJOY THE SILENCE) ---------------- */
@@ -2007,7 +2080,7 @@ document.addEventListener('DOMContentLoaded', () => {
           '100% client-side WebCrypto SHA-256/SHA-1 hashing, live Hex/ASCII viewer & string search.'
         ],
         stack: ['PE32+ / ELF64', 'Shannon Entropy', 'Hex Viewer', 'WebCrypto SHA-256'],
-        url: 'https://github.com/harmfuldz-netizen'
+        url: 'https://github.com/postyzx/aegis-bin'
       },
       {
         id: 'cipher-forge',
@@ -2026,7 +2099,7 @@ document.addEventListener('DOMContentLoaded', () => {
           'CSPRNG password & raw 256-bit hex key lab with cryptographic bit-entropy calculation.'
         ],
         stack: ['AES-256-GCM', 'PBKDF2 250K', 'HMAC-SHA256', 'CSPRNG'],
-        url: 'https://github.com/harmfuldz-netizen'
+        url: 'https://github.com/postyzx/cipher-forge'
       },
       {
         id: 'synth-noir',
@@ -2046,7 +2119,7 @@ document.addEventListener('DOMContentLoaded', () => {
           'Real-time Canvas oscilloscope driven directly by AnalyserNode time-domain data.'
         ],
         stack: ['Web Audio API', '16-Step Grid', 'Oscilloscope', 'Lowpass Filter'],
-        url: 'https://github.com/harmfuldz-netizen'
+        url: 'https://github.com/postyzx/synth-noir'
       },
       {
         id: 'grand-v-hub',
@@ -2114,7 +2187,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (btnFullLink) btnFullLink.href = proj.appPath;
       if (btnProjGithub) {
-        btnProjGithub.href = proj.url || 'https://github.com/harmfuldz-netizen';
+        btnProjGithub.href = proj.url || 'https://github.com/postyzx';
         btnProjGithub.textContent = proj.id === 'grand-v-hub' ? 'JOIN DISCORD ↗' : 'GITHUB ↗';
       }
 
@@ -2127,6 +2200,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       projModal.removeAttribute('hidden');
       document.body.style.overflow = 'hidden';
+      syncBackgroundActivity();
       if (window.cyberAudio && !proj.pauseBgm) window.cyberAudio.playClickSound();
     }
 
@@ -2135,6 +2209,7 @@ document.addEventListener('DOMContentLoaded', () => {
       projModal.setAttribute('hidden', '');
       document.body.style.overflow = '';
       if (liveIframe) liveIframe.src = 'about:blank';
+      syncBackgroundActivity();
     }
 
     window.openLiveProject = (id) => {
@@ -2250,6 +2325,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openRing() {
       modal.removeAttribute('hidden');
       document.body.style.overflow = 'hidden';
+      syncBackgroundActivity();
       if (window.salvatoreRing3D) window.salvatoreRing3D.start();
       if (window.cyberAudio) window.cyberAudio.playChimeSound();
     }
@@ -2258,6 +2334,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modal.setAttribute('hidden', '');
       document.body.style.overflow = '';
       if (window.salvatoreRing3D) window.salvatoreRing3D.stop();
+      syncBackgroundActivity();
     }
 
     window.openRingModal = openRing;
@@ -2392,6 +2469,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function closeVault() {
       modal.setAttribute('hidden', '');
       document.body.style.overflow = '';
+      syncBackgroundActivity();
     }
 
     if (btnClose) btnClose.addEventListener('click', closeVault);
