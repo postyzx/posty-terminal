@@ -1,0 +1,33 @@
+# Private / unrelated configs & personal info (NEVER commit)
+nd_config.json
+postyzx.json
+.env
+.env.*
+
+# Personal & unused raw/draft images
+919521116_1688266089595622_1940537809370441384_n.jpg
+user-vampire.*
+user-cutout.*
+posty-anime-raw.*
+posty-ripper-face.*
+posty-vampire-smooth.*
+posty-vampire-walker.*
+vampire-walk-back.*
+
+# Archives, backups & local helper scripts
+archive/
+check_alpha_span.ps1
+ripper_bounds.ps1
+
+# Legacy unused v1 files
+mystic-falls-orig.html
+liquid-bg.js
+chrome-core.js
+terminal.js
+eyes.js
+styles.css
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+*.log

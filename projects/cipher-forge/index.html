@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CIPHER-FORGE // AES-256-GCM &amp; Cryptographic Workbench — POSTYZX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050205;
+      --panel: rgba(14, 6, 11, 0.94);
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #ff0a44;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --text: #f6f0f2;
+      --muted: #8a7881;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.11), transparent 45%),
+                  radial-gradient(circle at 85% 90%, rgba(255, 10, 68, 0.13), transparent 45%), var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 12px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+    }
+    .head h1 { font-family: 'Syne', sans-serif; font-size: 1.05rem; letter-spacing: 0.06em; }
+    .head small { font-family: var(--mono); font-size: 0.64rem; color: var(--muted); display: block; }
+    .mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+      color: var(--muted); font-family: var(--mono); font-size: 0.66rem; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .card {
+      padding: 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .pane[hidden] { display: none; }
+    label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; color: #fda4af; display: block; margin-bottom: 5px; }
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #040103; color: #fff; font-family: var(--mono); font-size: 0.74rem; outline: none;
+    }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
+    textarea:focus, input:focus { border-color: var(--cyan); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+      color: #fff; font-family: var(--mono); font-size: 0.68rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease;
+    }
+    .btn.primary { background: rgba(255, 10, 68, 0.24); border-color: var(--accent); }
+    .btn.cyan { background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: #e0f2fe; }
+    .btn:hover { filter: brightness(1.2); transform: translateY(-1px); }
+    .status { font-family: var(--mono); font-size: 0.68rem; min-height: 18px; color: var(--emerald); }
+    .status.err { color: #ff4d6d; }
+    .hash-card {
+      padding: 10px 12px; border-radius: 8px; background: #040103; border: 1px solid rgba(255,255,255,0.06);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .hash-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 0.6rem; color: var(--muted); }
+    .hash-val { font-family: var(--mono); font-size: 0.68rem; color: var(--emerald); word-break: break-all; }
+    .meter-track { height: 6px; border-radius: 6px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .meter-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--cyan), var(--emerald)); transition: width 0.3s ease; }
+    .gen-out {
+      padding: 14px; border-radius: 8px; background: #040103; border: 1px solid rgba(56, 189, 248, 0.35);
+      font-family: var(--mono); font-size: 0.92rem; color: #fff; word-break: break-all; letter-spacing: 0.04em;
+    }
+    .specs { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="head">
+      <div>
+        <h1>CIPHER-FORGE // WEBCRYPTO WORKBENCH</h1>
+        <small>NATIVE SUBTLECRYPTO • AES-256-GCM • PBKDF2-SHA256 (250K ITER) • CSPRNG • BY POSTYZX</small>
+      </div>
+      <div class="mode-tabs">
+        <button class="tab-btn active" data-tab="aes">AES-256-GCM</button>
+        <button class="tab-btn" data-tab="hash">SHA &amp; HMAC</button>
+        <button class="tab-btn" data-tab="keygen">KEY ENTROPY LAB</button>
+      </div>
+    </header>
+
+    <!-- PANE 1: REAL AES-256-GCM ENCRYPT / DECRYPT -->
+    <section class="card pane" id="pane-aes">
+      <div>
+        <label for="aes-pass">PASSPHRASE (DERIVED VIA PBKDF2-HMAC-SHA256 • 250,000 ROUNDS)</label>
+        <div class="row">
+          <input type="password" id="aes-pass" value="mystic-falls-1864" style="flex:1;" autocomplete="off">
+          <button class="btn" id="btn-toggle-pass">SHOW</button>
+        </div>
+      </div>
+      <div>
+        <label for="aes-input">PLAINTEXT OR ARMORED CIPHERTEXT (PX1:...)</label>
+        <textarea id="aes-input">Meet at the Salvatore Boarding House at midnight. Verify SHA-256 keystream before handoff.</textarea>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btn-encrypt">ENCRYPT AES-256-GCM</button>
+        <button class="btn cyan" id="btn-decrypt">DECRYPT PAYLOAD</button>
+        <button class="btn" id="btn-swap">USE OUTPUT AS INPUT ⇅</button>
+        <button class="btn" id="btn-copy-aes">COPY OUTPUT</button>
+      </div>
+      <div class="status" id="aes-status">Ready — WebCrypto SubtleCrypto engine active.</div>
+      <div>
+        <label for="aes-output">AUTHENTICATED OUTPUT (16B SALT + 12B IV + 128-BIT GCM TAG)</label>
+        <textarea id="aes-output" readonly placeholder="Encrypted PX1:... token or decrypted plaintext appears here..."></textarea>
+      </div>
+    </section>
+
+    <!-- PANE 2: LIVE SHA-256 / SHA-384 / SHA-512 / HMAC-SHA256 -->
+    <section class="card pane" id="pane-hash" hidden>
+      <div>
+        <label for="hash-input">LIVE INPUT PAYLOAD</label>
+        <textarea id="hash-input" style="min-height:70px;">POSTYZX // 0x1864_NOCTURNE</textarea>
+      </div>
+      <div>
+        <label for="hmac-secret">HMAC-SHA256 SIGNING KEY</label>
+        <input type="text" id="hmac-secret" value="salvatore-daylight-key">
+      </div>
+      <div class="hash-card"><div class="hash-top"><span>SHA-256 (256-BIT)</span><button class="btn" style="padding:2px 8px;font-size:0.58rem;" data-copy="out-256">COPY</button></div><code class="hash-val" id="out-256">—</code></div>
+      <div class="hash-card"><div class="hash-top"><span>SHA-512 (512-BIT)</span><button class="btn" style="padding:2px 8px;font-size:0.58rem;" data-copy="out-512">COPY</button></div><code class="hash-val" id="out-512">—</code></div>
+      <div class="hash-card"><div class="hash-top"><span>HMAC-SHA256 SIGNATURE</span><button class="btn" style="padding:2px 8px;font-size:0.58rem;" data-copy="out-hmac">COPY</button></div><code class="hash-val" id="out-hmac">—</code></div>
+    </section>
+
+    <!-- PANE 3: CSPRNG KEY & ENTROPY LAB -->
+    <section class="card pane" id="pane-keygen" hidden>
+      <div class="row" style="justify-content:space-between;">
+        <label style="margin:0;">LENGTH: <span id="len-val" style="color:#fff;">32</span> CHARS</label>
+        <input type="range" id="key-len" min="12" max="64" value="32" style="flex:1;max-width:260px;">
+        <div class="row">
+          <button class="btn primary" id="btn-gen-pass">CSPRNG PASSWORD</button>
+          <button class="btn cyan" id="btn-gen-hex">256-BIT HEX KEY</button>
+          <button class="btn" id="btn-copy-key">COPY</button>
+        </div>
+      </div>
+      <div class="gen-out" id="key-output">—</div>
+      <div class="meter-track"><div class="meter-fill" id="entropy-bar" style="width:92%;"></div></div>
+      <div class="specs">
+        <span id="entropy-bits">ENTROPY: — BITS</span>
+        <span id="entropy-grade" style="color:var(--emerald);">GRADE: CRYPTOGRAPHIC</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const enc = new TextEncoder();
+      const dec = new TextDecoder();
+
+      const toB64 = (u8) => btoa(String.fromCharCode(...u8));
+      const fromB64 = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const toHex = (buf) => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.querySelectorAll('.pane').forEach(p => p.setAttribute('hidden', ''));
+          document.getElementById('pane-' + btn.dataset.tab).removeAttribute('hidden');
+        });
+      });
+
+      // AES-256-GCM
+      const passEl = document.getElementById('aes-pass');
+      const inEl = document.getElementById('aes-input');
+      const outEl = document.getElementById('aes-output');
+      const statusEl = document.getElementById('aes-status');
+
+      async function deriveAesKey(pass, salt, usage) {
+        const baseKey = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' },
+          baseKey,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          usage
+        );
+      }
+
+      document.getElementById('btn-toggle-pass').addEventListener('click', (e) => {
+        passEl.type = passEl.type === 'password' ? 'text' : 'password';
+        e.target.textContent = passEl.type === 'password' ? 'SHOW' : 'HIDE';
+      });
+
+      document.getElementById('btn-encrypt').addEventListener('click', async () => {
+        try {
+          const pass = passEl.value;
+          const plain = inEl.value;
+          if (!pass || !plain) throw new Error('Enter both passphrase and plaintext.');
+          const t0 = performance.now();
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const key = await deriveAesKey(pass, salt, ['encrypt']);
+          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plain)));
+          const packed = new Uint8Array(salt.length + iv.length + ct.length);
+          packed.set(salt, 0);
+          packed.set(iv, 16);
+          packed.set(ct, 28);
+          outEl.value = 'PX1:' + toB64(packed);
+          statusEl.className = 'status';
+          statusEl.textContent = `✓ Encrypted (${ct.length}B ciphertext + 128-bit GCM auth tag) in ${(performance.now() - t0).toFixed(0)}ms.`;
+        } catch (err) {
+          statusEl.className = 'status err';
+          statusEl.textContent = '✕ ' + err.message;
+        }
+      });
+
+      document.getElementById('btn-decrypt').addEventListener('click', async () => {
+        try {
+          const pass = passEl.value;
+          const raw = inEl.value.trim();
+          if (!raw.startsWith('PX1:')) throw new Error('Input must be a valid PX1:... armored token.');
+          const packed = fromB64(raw.slice(4));
+          if (packed.length < 44) throw new Error('Corrupted or truncated payload.');
+          const salt = packed.slice(0, 16);
+          const iv = packed.slice(16, 28);
+          const ct = packed.slice(28);
+          const key = await deriveAesKey(pass, salt, ['decrypt']);
+          const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+          outEl.value = dec.decode(pt);
+          statusEl.className = 'status';
+          statusEl.textContent = '✓ GCM authentication tag verified — payload decrypted cleanly.';
+        } catch (err) {
+          statusEl.className = 'status err';
+          statusEl.textContent = '✕ Decryption failed (wrong passphrase or tampered ciphertext).';
+        }
+      });
+
+      document.getElementById('btn-swap').addEventListener('click', () => {
+        if (outEl.value) { inEl.value = outEl.value; outEl.value = ''; }
+      });
+
+      document.getElementById('btn-copy-aes').addEventListener('click', () => {
+        if (outEl.value) {
+          navigator.clipboard?.writeText(outEl.value);
+          statusEl.className = 'status';
+          statusEl.textContent = '✓ Output copied to clipboard.';
+        }
+      });
+
+      // Live Hashes & HMAC
+      const hashIn = document.getElementById('hash-input');
+      const hmacSec = document.getElementById('hmac-secret');
+
+      async function updateHashes() {
+        const bytes = enc.encode(hashIn.value);
+        document.getElementById('out-256').textContent = toHex(await crypto.subtle.digest('SHA-256', bytes));
+        document.getElementById('out-512').textContent = toHex(await crypto.subtle.digest('SHA-512', bytes));
+        const hKey = await crypto.subtle.importKey('raw', enc.encode(hmacSec.value || 'key'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        document.getElementById('out-hmac').textContent = toHex(await crypto.subtle.sign('HMAC', hKey, bytes));
+      }
+      hashIn.addEventListener('input', updateHashes);
+      hmacSec.addEventListener('input', updateHashes);
+      document.querySelectorAll('[data-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = document.getElementById(btn.dataset.copy).textContent;
+          navigator.clipboard?.writeText(val);
+          btn.textContent = 'COPIED';
+          setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
+        });
+      });
+      updateHashes();
+
+      // CSPRNG Key Lab
+      const lenSlider = document.getElementById('key-len');
+      const lenVal = document.getElementById('len-val');
+      const keyOut = document.getElementById('key-output');
+
+      function genPassword() {
+        const len = parseInt(lenSlider.value, 10);
+        lenVal.textContent = len;
+        const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_+=';
+        const rand = crypto.getRandomValues(new Uint32Array(len));
+        let out = '';
+        for (let i = 0; i < len; i++) out += charset[rand[i] % charset.length];
+        keyOut.textContent = out;
+        const bits = Math.round(len * Math.log2(charset.length));
+        document.getElementById('entropy-bits').textContent = `ENTROPY: ${bits} BITS (CSPRNG)`;
+        document.getElementById('entropy-bar').style.width = `${Math.min(100, (bits / 256) * 100)}%`;
+        document.getElementById('entropy-grade').textContent = bits >= 128 ? 'GRADE: MILITARY / UNBREAKABLE' : 'GRADE: STRONG';
+      }
+
+      function genHexKey() {
+        const bytes = crypto.getRandomValues(new Uint8Array(32));
+        keyOut.textContent = toHex(bytes);
+        document.getElementById('entropy-bits').textContent = 'ENTROPY: 256 BITS (RAW AES KEY)';
+        document.getElementById('entropy-bar').style.width = '100%';
+        document.getElementById('entropy-grade').textContent = 'GRADE: 256-BIT SYMMETRIC KEY';
+      }
+
+      lenSlider.addEventListener('input', genPassword);
+      document.getElementById('btn-gen-pass').addEventListener('click', genPassword);
+      document.getElementById('btn-gen-hex').addEventListener('click', genHexKey);
+      document.getElementById('btn-copy-key').addEventListener('click', () => navigator.clipboard?.writeText(keyOut.textContent));
+      genPassword();
+    })();
+  </script>
+</body>
+</html>

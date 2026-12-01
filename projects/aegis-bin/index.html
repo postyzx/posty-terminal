@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AEGIS-BIN // Static PE, ELF, Hex &amp; Entropy Analyzer — POSTYZX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050205;
+      --panel: rgba(14, 6, 11, 0.92);
+      --border: rgba(255, 255, 255, 0.09);
+      --accent: #ff0a44;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #f59e0b;
+      --text: #f4eef0;
+      --muted: #8b7a83;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Plus Jakarta Sans', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 80% 0%, rgba(255, 10, 68, 0.12), transparent 45%),
+                  radial-gradient(circle at 10% 100%, rgba(56, 189, 248, 0.08), transparent 45%), var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .shell { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 12px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; font-family: var(--mono); font-size: 0.65rem; font-weight: 700;
+      background: rgba(255, 10, 68, 0.18); border: 1px solid rgba(255, 10, 68, 0.45); color: #fda4af;
+    }
+    .brand h1 { font-family: 'Syne', sans-serif; font-size: 1.05rem; letter-spacing: 0.06em; }
+    .brand span { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+      color: var(--text); font-family: var(--mono); font-size: 0.68rem; font-weight: 700; cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn:hover { border-color: var(--accent); background: rgba(255, 10, 68, 0.18); }
+    .btn.primary { background: rgba(255, 10, 68, 0.22); border-color: var(--accent); }
+    .dropzone {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 16px 18px; border-radius: 12px; border: 1.5px dashed rgba(255, 10, 68, 0.42);
+      background: rgba(20, 5, 12, 0.72); cursor: pointer; transition: all 0.2s ease;
+    }
+    .dropzone.dragover, .dropzone:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.08); }
+    .drop-text strong { display: block; font-size: 0.88rem; margin-bottom: 2px; }
+    .drop-text small { font-family: var(--mono); font-size: 0.66rem; color: var(--muted); }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 680px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+    .metric {
+      padding: 12px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border);
+    }
+    .metric .k { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.12em; }
+    .metric .v { font-family: var(--mono); font-size: 0.92rem; font-weight: 700; margin-top: 4px; color: #fff; }
+    .v.cyan { color: var(--cyan); }
+    .v.emerald { color: var(--emerald); }
+    .v.crimson { color: #ff4d6d; }
+    .v.amber { color: var(--amber); }
+    .hash-strip {
+      display: flex; flex-direction: column; gap: 5px; padding: 10px 14px; border-radius: 10px;
+      background: var(--panel); border: 1px solid var(--border); font-family: var(--mono); font-size: 0.66rem;
+    }
+    .hash-row { display: flex; gap: 10px; align-items: center; overflow: hidden; }
+    .hash-row b { color: var(--muted); width: 62px; flex-shrink: 0; }
+    .hash-row code { color: var(--emerald); word-break: break-all; }
+    .main-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 12px; }
+    @media (max-width: 780px) { .main-grid { grid-template-columns: 1fr; } }
+    .card {
+      padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-head h2 { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; color: #fda4af; }
+    .tabs { display: inline-flex; gap: 4px; }
+    .tab {
+      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-family: var(--mono); font-size: 0.62rem; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .hex-view, .strings-view {
+      height: 240px; overflow: auto; padding: 10px; border-radius: 8px; background: #040103;
+      border: 1px solid rgba(255,255,255,0.06); font-family: var(--mono); font-size: 0.66rem; line-height: 1.55;
+      color: #cbd5e1; white-space: pre;
+    }
+    .hex-off { color: var(--accent); }
+    .hex-asc { color: var(--cyan); }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.66rem; }
+    th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 6px; border-bottom: 1px solid var(--border); }
+    td { padding: 6px 6px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    #entropy-canvas { width: 100%; height: 96px; border-radius: 8px; background: #040103; border: 1px solid rgba(255,255,255,0.06); }
+    .search-bar {
+      width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: #040103; color: #fff; font-family: var(--mono); font-size: 0.68rem; outline: none;
+    }
+    .search-bar:focus { border-color: var(--cyan); }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 10, 68, 0.45); border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge">AEGIS-BIN v2.1</span>
+        <div>
+          <h1>STATIC BINARY &amp; ENTROPY INSPECTOR</h1>
+          <span>100% CLIENT-SIDE PE32+ / ELF64 / HEX / SHA-256 ANALYZER • BY POSTYZX</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn primary" id="btn-sample-pe">LOAD SAMPLE PE32+</button>
+        <button class="btn" id="btn-sample-elf">LOAD SAMPLE ELF64</button>
+        <button class="btn" id="btn-pick-file">OPEN LOCAL FILE</button>
+        <input type="file" id="file-input" hidden>
+      </div>
+    </header>
+
+    <div class="dropzone" id="dropzone">
+      <div class="drop-text">
+        <strong id="file-name-label">Drop any binary, executable, image, or archive here to inspect locally</strong>
+        <small>Zero uploads — all header parsing, Shannon entropy math, and WebCrypto SHA-256 happen inside your browser RAM.</small>
+      </div>
+      <span class="badge" id="magic-badge">READY</span>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric"><div class="k">FORMAT / ARCH</div><div class="v cyan" id="m-format">—</div></div>
+      <div class="metric"><div class="k">FILE SIZE</div><div class="v" id="m-size">—</div></div>
+      <div class="metric"><div class="k">SHANNON ENTROPY</div><div class="v emerald" id="m-entropy">—</div></div>
+      <div class="metric"><div class="k">PACKER HEURISTIC</div><div class="v" id="m-verdict">—</div></div>
+    </div>
+
+    <div class="hash-strip">
+      <div class="hash-row"><b>SHA-256</b><code id="h-sha256">—</code></div>
+      <div class="hash-row"><b>SHA-1</b><code id="h-sha1">—</code></div>
+    </div>
+
+    <div class="main-grid">
+      <section class="card">
+        <div class="card-head">
+          <h2 id="left-title">HEX &amp; ASCII DUMP (FIRST 2 KB)</h2>
+          <div class="tabs">
+            <button class="tab active" data-pane="hex">HEX DUMP</button>
+            <button class="tab" data-pane="strings">STRINGS (<span id="str-count">0</span>)</button>
+          </div>
+        </div>
+        <input type="text" id="str-filter" class="search-bar" placeholder="Filter extracted ASCII strings..." style="display:none;">
+        <div class="hex-view" id="hex-view"></div>
+        <div class="strings-view" id="strings-view" style="display:none;"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>SECTIONS &amp; BYTE DISTRIBUTION</h2>
+          <span style="font-family:var(--mono);font-size:0.62rem;color:var(--muted);" id="sec-count">0 SECTIONS</span>
+        </div>
+        <canvas id="entropy-canvas" width="420" height="96"></canvas>
+        <div style="overflow:auto;max-height:165px;">
+          <table>
+            <thead><tr><th>SECTION</th><th>OFFSET</th><th>SIZE</th><th>ENTROPY</th></tr></thead>
+            <tbody id="sections-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const dropzone = document.getElementById('dropzone');
+      const fileInput = document.getElementById('file-input');
+      const hexView = document.getElementById('hex-view');
+      const stringsView = document.getElementById('strings-view');
+      const strFilter = document.getElementById('str-filter');
+      const sectionsBody = document.getElementById('sections-body');
+      const entropyCanvas = document.getElementById('entropy-canvas');
+
+      let currentStrings = [];
+
+      function calcEntropy(bytes) {
+        if (!bytes.length) return 0;
+        const freq = new Uint32Array(256);
+        for (let i = 0; i < bytes.length; i++) freq[bytes[i]]++;
+        let h = 0;
+        for (let i = 0; i < 256; i++) {
+          if (freq[i] === 0) continue;
+          const p = freq[i] / bytes.length;
+          h -= p * Math.log2(p);
+        }
+        return { h, freq };
+      }
+
+      async function digestHex(algo, buf) {
+        if (window.crypto && window.crypto.subtle) {
+          const out = await crypto.subtle.digest(algo, buf);
+          return Array.from(new Uint8Array(out)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        return 'WebCrypto unavailable in insecure context';
+      }
+
+      function detectFormat(bytes) {
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        if (bytes.length > 64 && bytes[0] === 0x4d && bytes[1] === 0x5a) {
+          const peOff = dv.getUint32(0x3c, true);
+          if (peOff + 24 < bytes.length && bytes[peOff] === 0x50 && bytes[peOff + 1] === 0x45) {
+            const machine = dv.getUint16(peOff + 4, true);
+            const arch = machine === 0x8664 ? 'x86_64' : machine === 0x014c ? 'x86' : 'ARM64';
+            return { format: `Windows PE (${arch})`, magic: 'MZ / PE', type: 'pe', peOff };
+          }
+          return { format: 'DOS MZ Executable', magic: 'MZ', type: 'raw' };
+        }
+        if (bytes.length > 64 && bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46) {
+          const cls = bytes[4] === 2 ? 'ELF64' : 'ELF32';
+          const mach = dv.getUint16(18, true);
+          const arch = mach === 62 ? 'x86_64' : mach === 183 ? 'ARM64' : 'UNIX';
+          return { format: `Linux ${cls} (${arch})`, magic: '7F ELF', type: 'elf' };
+        }
+        if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { format: 'PNG Image', magic: '89 PNG', type: 'raw' };
+        if (bytes[0] === 0x50 && bytes[1] === 0x4b) return { format: 'ZIP / Archive', magic: 'PK 03 04', type: 'raw' };
+        if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) return { format: 'PDF Document', magic: '%PDF', type: 'raw' };
+        return { format: 'Raw Binary / Text', magic: 'RAW DATA', type: 'raw' };
+      }
+
+      function parseSections(bytes, info) {
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const sections = [];
+        if (info.type === 'pe') {
+          const numSec = dv.getUint16(info.peOff + 6, true);
+          const optSize = dv.getUint16(info.peOff + 20, true);
+          const secStart = info.peOff + 24 + optSize;
+          for (let i = 0; i < Math.min(numSec, 16); i++) {
+            const base = secStart + i * 40;
+            if (base + 40 > bytes.length) break;
+            let name = '';
+            for (let c = 0; c < 8; c++) {
+              const ch = bytes[base + c];
+              if (ch >= 32 && ch < 127) name += String.fromCharCode(ch);
+            }
+            const rawSize = dv.getUint32(base + 16, true);
+            const rawPtr = dv.getUint32(base + 20, true);
+            const slice = bytes.subarray(Math.min(rawPtr, bytes.length), Math.min(rawPtr + rawSize, bytes.length));
+            sections.push({
+              name: name || `.sec${i}`,
+              offset: '0x' + rawPtr.toString(16).toUpperCase().padStart(4, '0'),
+              size: rawSize,
+              entropy: calcEntropy(slice).h || 0
+            });
+          }
+        } else if (info.type === 'elf' && bytes[4] === 2) {
+          const shoff = Number(dv.getBigUint64(40, true));
+          const shentsize = dv.getUint16(58, true);
+          const shnum = dv.getUint16(60, true);
+          const names = ['.interp', '.text', '.rodata', '.data', '.symtab'];
+          for (let i = 0; i < Math.min(shnum, 12); i++) {
+            const base = shoff + i * shentsize;
+            if (base + 40 > bytes.length) break;
+            const off = Number(dv.getBigUint64(base + 24, true));
+            const sz = Number(dv.getBigUint64(base + 32, true));
+            const slice = bytes.subarray(Math.min(off, bytes.length), Math.min(off + sz, bytes.length));
+            sections.push({
+              name: names[i] || `.sh_${i}`,
+              offset: '0x' + off.toString(16).toUpperCase().padStart(4, '0'),
+              size: sz,
+              entropy: calcEntropy(slice).h || 0
+            });
+          }
+        }
+        if (!sections.length) {
+          const chunk = Math.max(1, Math.ceil(bytes.length / 4));
+          for (let i = 0; i < 4; i++) {
+            const s = i * chunk;
+            if (s >= bytes.length) break;
+            const slice = bytes.subarray(s, Math.min(bytes.length, s + chunk));
+            sections.push({
+              name: `block_${i}`,
+              offset: '0x' + s.toString(16).toUpperCase().padStart(4, '0'),
+              size: slice.length,
+              entropy: calcEntropy(slice).h || 0
+            });
+          }
+        }
+        return sections;
+      }
+
+      function drawDistribution(freq) {
+        const ctx = entropyCanvas.getContext('2d');
+        const w = entropyCanvas.width, h = entropyCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+        let max = 1;
+        for (let i = 0; i < 256; i++) if (freq[i] > max) max = freq[i];
+        const barW = w / 256;
+        const grad = ctx.createLinearGradient(0, h, 0, 0);
+        grad.addColorStop(0, '#881337');
+        grad.addColorStop(0.6, '#ff0a44');
+        grad.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = grad;
+        for (let i = 0; i < 256; i++) {
+          const bh = (freq[i] / max) * (h - 10);
+          ctx.fillRect(i * barW, h - bh, Math.max(1, barW), bh);
+        }
+      }
+
+      function extractStrings(bytes) {
+        const found = [];
+        let cur = '';
+        for (let i = 0; i < Math.min(bytes.length, 262144); i++) {
+          const b = bytes[i];
+          if (b >= 32 && b <= 126) cur += String.fromCharCode(b);
+          else {
+            if (cur.length >= 4) found.push(cur);
+            cur = '';
+          }
+        }
+        if (cur.length >= 4) found.push(cur);
+        return found.slice(0, 300);
+      }
+
+      function renderStrings(q = '') {
+        const f = q.toLowerCase();
+        const list = f ? currentStrings.filter(s => s.toLowerCase().includes(f)) : currentStrings;
+        stringsView.textContent = list.length ? list.map((s, i) => `${String(i + 1).padStart(3, '0')} | ${s}`).join('\n') : 'No matching printable strings.';
+      }
+
+      function renderHex(bytes) {
+        const limit = Math.min(bytes.length, 2048);
+        const lines = [];
+        for (let i = 0; i < limit; i += 16) {
+          const off = i.toString(16).padStart(6, '0').toUpperCase();
+          let hex = '', asc = '';
+          for (let j = 0; j < 16; j++) {
+            if (i + j < limit) {
+              const b = bytes[i + j];
+              hex += b.toString(16).padStart(2, '0').toUpperCase() + ' ';
+              asc += (b >= 32 && b <= 126) ? String.fromCharCode(b).replace(/&/g,'&amp;').replace(/</g,'&lt;') : '.';
+            } else {
+              hex += '   ';
+            }
+          }
+          lines.push(`<span class="hex-off">${off}</span>  ${hex} <span class="hex-asc">${asc}</span>`);
+        }
+        hexView.innerHTML = lines.join('\n');
+      }
+
+      async function inspectBytes(name, uint8) {
+        document.getElementById('file-name-label').textContent = `INSPECTING: ${name}`;
+        const info = detectFormat(uint8);
+        document.getElementById('magic-badge').textContent = info.magic;
+        document.getElementById('m-format').textContent = info.format;
+        document.getElementById('m-size').textContent = uint8.length >= 1024 ? `${(uint8.length / 1024).toFixed(2)} KB` : `${uint8.length} B`;
+
+        const { h, freq } = calcEntropy(uint8);
+        const entEl = document.getElementById('m-entropy');
+        const verdEl = document.getElementById('m-verdict');
+        entEl.textContent = `${h.toFixed(3)} bits/B`;
+        if (h > 7.2) {
+          entEl.className = 'v crimson';
+          verdEl.textContent = 'HIGH / PACKED';
+          verdEl.className = 'v crimson';
+        } else if (h > 5.8) {
+          entEl.className = 'v amber';
+          verdEl.textContent = 'COMPILED CODE';
+          verdEl.className = 'v amber';
+        } else {
+          entEl.className = 'v emerald';
+          verdEl.textContent = 'CLEAN / UNPACKED';
+          verdEl.className = 'v emerald';
+        }
+
+        drawDistribution(freq);
+        renderHex(uint8);
+        currentStrings = extractStrings(uint8);
+        document.getElementById('str-count').textContent = String(currentStrings.length);
+        renderStrings(strFilter.value);
+
+        const secs = parseSections(uint8, info);
+        document.getElementById('sec-count').textContent = `${secs.length} SECTIONS`;
+        sectionsBody.innerHTML = secs.map(s => `
+          <tr>
+            <td style="color:#fff;font-weight:700;">${s.name}</td>
+            <td style="color:var(--cyan);">${s.offset}</td>
+            <td>${s.size} B</td>
+            <td style="color:${s.entropy > 7 ? '#ff4d6d' : '#34d399'};">${s.entropy.toFixed(2)}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('h-sha256').textContent = await digestHex('SHA-256', uint8);
+        document.getElementById('h-sha1').textContent = await digestHex('SHA-1', uint8);
+      }
+
+      // Build realistic synthetic PE32+ & ELF64 sample binaries in memory
+      function buildSamplePE() {
+        const buf = new Uint8Array(1536);
+        const dv = new DataView(buf.buffer);
+        buf[0] = 0x4d; buf[1] = 0x5a; // MZ
+        dv.setUint32(0x3c, 0x80, true);
+        buf.set([0x50, 0x45, 0x00, 0x00], 0x80); // PE\0\0
+        dv.setUint16(0x84, 0x8664, true); // x86_64
+        dv.setUint16(0x86, 3, true);      // 3 sections
+        dv.setUint16(0x94, 0xf0, true);   // Optional header size
+        const writeSec = (idx, name, ptr, sz) => {
+          const base = 0x80 + 24 + 0xf0 + idx * 40;
+          for (let i = 0; i < name.length; i++) buf[base + i] = name.charCodeAt(i);
+          dv.setUint32(base + 16, sz, true);
+          dv.setUint32(base + 20, ptr, true);
+        };
+        writeSec(0, '.text', 0x200, 512);
+        writeSec(1, '.rdata', 0x400, 256);
+        writeSec(2, '.data', 0x500, 256);
+        // Realistic instructions + ASCII metadata
+        for (let i = 0x200; i < 0x400; i++) buf[i] = (i * 73 + 19) & 0xff;
+        const msg = 'POSTYZX_NOCTURNE_CORE_PE64\0KERNEL32.dll\0VirtualProtect\0MysticFalls_1864_Build\0SHA256_VERIFIED\0';
+        for (let i = 0; i < msg.length; i++) buf[0x400 + i] = msg.charCodeAt(i);
+        const dataMsg = 'Salvatore_Daylight_Ring_Telemetry_v2.3\0ArchLinux_CrossBuild\0';
+        for (let i = 0; i < dataMsg.length; i++) buf[0x500 + i] = dataMsg.charCodeAt(i);
+        return buf;
+      }
+
+      function buildSampleELF() {
+        const buf = new Uint8Array(1280);
+        const dv = new DataView(buf.buffer);
+        buf.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1], 0); // ELF64 LSB
+        dv.setUint16(18, 62, true); // x86_64
+        dv.setBigUint64(40, 256n, true); // shoff
+        dv.setUint16(58, 64, true); // shentsize
+        dv.setUint16(60, 3, true); // shnum
+        const addSh = (idx, off, sz) => {
+          const b = 256 + idx * 64;
+          dv.setBigUint64(b + 24, BigInt(off), true);
+          dv.setBigUint64(b + 32, BigInt(sz), true);
+        };
+        addSh(0, 512, 256);
+        addSh(1, 768, 256);
+        addSh(2, 1024, 256);
+        for (let i = 512; i < 768; i++) buf[i] = (i * 41 + 7) & 0xff;
+        const elfStr = '/lib64/ld-linux-x86-64.so.2\0GCC: (Arch Linux 14.2)\0aegis_bin_cli_v2\0postyzx@mystic-falls\0';
+        for (let i = 0; i < elfStr.length; i++) buf[768 + i] = elfStr.charCodeAt(i);
+        return buf;
+      }
+
+      document.getElementById('btn-sample-pe').addEventListener('click', () => inspectBytes('nocturne_core_x64.exe', buildSamplePE()));
+      document.getElementById('btn-sample-elf').addEventListener('click', () => inspectBytes('aegis_probe_x64.elf', buildSampleELF()));
+      document.getElementById('btn-pick-file').addEventListener('click', () => fileInput.click());
+      dropzone.addEventListener('click', () => fileInput.click());
+
+      const loadFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => inspectBytes(file.name, new Uint8Array(reader.result));
+        reader.readAsArrayBuffer(file.slice(0, 1024 * 1024 * 4));
+      };
+      fileInput.addEventListener('change', (e) => loadFile(e.target.files[0]));
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const showStr = btn.dataset.pane === 'strings';
+          hexView.style.display = showStr ? 'none' : 'block';
+          stringsView.style.display = showStr ? 'block' : 'none';
+          strFilter.style.display = showStr ? 'block' : 'none';
+          document.getElementById('left-title').textContent = showStr ? 'EXTRACTED ASCII STRINGS' : 'HEX & ASCII DUMP (FIRST 2 KB)';
+        });
+      });
+
+      strFilter.addEventListener('input', () => renderStrings(strFilter.value));
+
+      // Boot immediately with live sample PE32+ binary inspected!
+      inspectBytes('nocturne_core_x64.exe', buildSamplePE());
+    })();
+  </script>
+</body>
+</html>

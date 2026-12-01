@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRAND-V-MOBILE // GTA V Legacy Community &amp; Driver Hub — POSTYZX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #040806;
+      --panel: rgba(9, 18, 14, 0.92);
+      --border: rgba(52, 211, 153, 0.22);
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --text: #eef7f2;
+      --muted: #84a092;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 80% 0%, rgba(52, 211, 153, 0.14), transparent 50%),
+                  radial-gradient(circle at 10% 90%, rgba(56, 189, 248, 0.08), transparent 45%), var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .hero {
+      padding: 22px; border-radius: 14px; border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(6, 12, 10, 0.96) 72%);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.12);
+      font-family: var(--mono); font-size: 0.65rem; font-weight: 700; color: #a7f3d0; margin-bottom: 10px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .hero h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.4rem, 4vw, 2rem); letter-spacing: -0.01em; margin-bottom: 6px; }
+    .hero p { font-size: 0.86rem; color: var(--muted); max-width: 52ch; line-height: 1.55; }
+    .cta {
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px;
+      background: var(--emerald); color: #042014; font-family: var(--mono); font-size: 0.74rem; font-weight: 800;
+      text-decoration: none; box-shadow: 0 8px 26px rgba(52, 211, 153, 0.35); transition: transform 0.2s ease;
+    }
+    .cta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; }
+    @media (max-width: 740px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      padding: 16px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,255,255,0.08);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .card-head h2 { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; color: var(--emerald); }
+    .filters { display: flex; gap: 5px; }
+    .fbtn {
+      padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.1); background: transparent;
+      color: var(--muted); font-family: var(--mono); font-size: 0.6rem; font-weight: 700; cursor: pointer;
+    }
+    .fbtn.active { background: rgba(52, 211, 153, 0.2); border-color: var(--emerald); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.68rem; }
+    th { text-align: left; color: var(--muted); padding: 7px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    td { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .st { padding: 2px 7px; border-radius: 999px; font-size: 0.58rem; font-weight: 700; }
+    .st.ok { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
+    .st.beta { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    select {
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+      background: #040907; color: #fff; font-family: var(--mono); font-size: 0.72rem; outline: none;
+    }
+    pre {
+      padding: 11px; border-radius: 8px; background: #030705; border: 1px solid rgba(52,211,153,0.2);
+      font-family: var(--mono); font-size: 0.66rem; line-height: 1.55; color: #a7f3d0; overflow-x: auto;
+    }
+    .copy-btn {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(52,211,153,0.15);
+      color: #fff; font-family: var(--mono); font-size: 0.66rem; font-weight: 700; cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--emerald); color: #042014; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <div class="pill"><span class="dot"></span><span id="live-counts">5,600+ MEMBERS • 150+ ONLINE</span></div>
+        <h1>GRAND-V-MOBILE</h1>
+        <p>Official GTA V Legacy optimization hub—structured Mesa Turnip GPU drivers, tested runtime builds, performance presets, and live technical community curated by POSTYZX.</p>
+      </div>
+      <a href="https://discord.gg/cshwsKpP5" target="_blank" rel="noopener noreferrer" class="cta">JOIN DISCORD (cshwsKpP5) ↗</a>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-head">
+          <h2>DRIVER &amp; BUILD MATRIX</h2>
+          <div class="filters">
+            <button class="fbtn active" data-gpu="all">ALL</button>
+            <button class="fbtn" data-gpu="adreno">ADRENO</button>
+            <button class="fbtn" data-gpu="mali">MALI</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>PACKAGE</th><th>TARGET</th><th>NOTES</th><th>STATUS</th></tr></thead>
+          <tbody id="driver-body"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>FPS CONFIG PRESET BUILDER</h2>
+          <span style="font-family:var(--mono);font-size:0.6rem;color:var(--cyan);">AUTO-TUNE</span>
+        </div>
+        <select id="tier-select" aria-label="Select device performance tier">
+          <option value="flagship">Snapdragon 8 Gen 2 / 3 (12GB+ RAM — 60 FPS)</option>
+          <option value="mid">Snapdragon 870 / 7+ Gen 2 (8GB RAM — 45 FPS)</option>
+          <option value="lite">Mid-Range / Mali GPU (6-8GB RAM — 30 FPS Stable)</option>
+        </select>
+        <pre id="cfg-preview"></pre>
+        <button class="copy-btn" id="btn-copy-cfg">COPY SETTINGS.XML SNIPPET</button>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Live Discord invite member count
+      fetch('https://discord.com/api/v10/invites/cshwsKpP5?with_counts=true')
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.approximate_member_count) {
+            document.getElementById('live-counts').textContent =
+              `${d.approximate_member_count.toLocaleString()} MEMBERS • ${(d.approximate_presence_count || 0).toLocaleString()} ONLINE`;
+          }
+        }).catch(() => {});
+
+      const drivers = [
+        { name: 'Turnip v25.0 R4', gpu: 'adreno', target: 'Adreno 7xx', notes: 'DXVK 2.4 Async • Zero Flicker', st: 'STABLE', cls: 'ok' },
+        { name: 'Turnip v24.3 R9', gpu: 'adreno', target: 'Adreno 6xx', notes: 'Best Stability 870/865', st: 'STABLE', cls: 'ok' },
+        { name: 'Vortek Vulkan Wrap', gpu: 'mali', target: 'Mali G610/710', notes: 'Shader Cache Pre-Warm', st: 'BETA', cls: 'beta' },
+        { name: 'Legacy Core Patch', gpu: 'adreno', target: 'Universal', notes: 'Shadow & Grass Strip Pack', st: 'STABLE', cls: 'ok' }
+      ];
+      const tbody = document.getElementById('driver-body');
+      function renderDrivers(filter = 'all') {
+        const list = filter === 'all' ? drivers : drivers.filter(d => d.gpu === filter);
+        tbody.innerHTML = list.map(d => `
+          <tr>
+            <td style="color:#fff;font-weight:700;">${d.name}</td>
+            <td style="color:var(--cyan);">${d.target}</td>
+            <td style="color:var(--muted);">${d.notes}</td>
+            <td><span class="st ${d.cls}">${d.st}</span></td>
+          </tr>
+        `).join('');
+      }
+      renderDrivers();
+      document.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.fbtn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        renderDrivers(b.dataset.gpu);
+      }));
+
+      const configs = {
+        flagship: `<!-- GRAND-V-MOBILE // FLAGSHIP 60FPS -->
+<Resolution value="1600x720" />
+<ShadowQuality value="1" />
+<TextureQuality value="2" />
+<ShaderQuality value="1" />
+<DXVK_ASYNC value="1" />`,
+        mid: `<!-- GRAND-V-MOBILE // BALANCED 45FPS -->
+<Resolution value="1280x720" />
+<ShadowQuality value="0" />
+<TextureQuality value="1" />
+<GrassQuality value="0" />
+<DXVK_ASYNC value="1" />`,
+        lite: `<!-- GRAND-V-MOBILE // LOW-END 30FPS LOCK -->
+<Resolution value="960x540" />
+<ShadowQuality value="0" />
+<ReflectionQuality value="0" />
+<ParticleQuality value="0" />
+<FrameLimit value="30" />`
+      };
+      const sel = document.getElementById('tier-select');
+      const pre = document.getElementById('cfg-preview');
+      const syncCfg = () => { pre.textContent = configs[sel.value]; };
+      sel.addEventListener('change', syncCfg);
+      syncCfg();
+
+      document.getElementById('btn-copy-cfg').addEventListener('click', (e) => {
+        navigator.clipboard?.writeText(pre.textContent);
+        e.target.textContent = '✓ COPIED TO CLIPBOARD';
+        setTimeout(() => { e.target.textContent = 'COPY SETTINGS.XML SNIPPET'; }, 1500);
+      });
+    })();
+  </script>
+</body>
+</html>
